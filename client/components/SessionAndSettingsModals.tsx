@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Copy, Play, RotateCcw, Settings, Trophy, Users } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Maximize2, Minimize2, Play, RotateCcw, Settings, Trophy, Users } from 'lucide-react';
 import { LEVEL_CATALOG_BY_ID } from '../../shared/catalog.ts';
 import { formatCheckpointCounter } from '../../shared/status.ts';
 import {
@@ -13,6 +13,7 @@ import {
   type UserProfile,
 } from '../../shared/types.ts';
 import { validateCampaignCode } from '../../shared/validation.ts';
+import { getFullscreenButtonLabel } from '../utils/fullscreen.ts';
 import { CoinIcon } from './BrandLogo.tsx';
 import { formatTime } from './TitleAndHud.tsx';
 import { ModalShell } from './WorldAndLobbyModals.tsx';
@@ -45,6 +46,8 @@ export function PauseModal({
   levelName,
   room,
   isHost,
+  isFullscreen,
+  onToggleFullscreen,
   onResume,
   onRestartLevel,
   onOpenSettings,
@@ -54,6 +57,8 @@ export function PauseModal({
   levelName: string;
   room: RoomStatePayload | null;
   isHost: boolean;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onResume: () => void;
   onRestartLevel: () => void;
   onOpenSettings: () => void;
@@ -61,6 +66,7 @@ export function PauseModal({
 }) {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [copied, setCopied] = useState(false);
+  const fullscreenLabel = getFullscreenButtonLabel(isFullscreen);
 
   const copyCampaign = async () => {
     if (!room?.campaignCode) return;
@@ -104,6 +110,16 @@ export function PauseModal({
         >
           <Settings className="h-4 w-4" />
           Settings
+        </button>
+        <button
+          type="button"
+          data-testid="pause-fullscreen-btn"
+          onClick={onToggleFullscreen}
+          aria-pressed={isFullscreen}
+          className="btn-secondary-slate flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
+        >
+          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          {fullscreenLabel}
         </button>
 
         {room && (

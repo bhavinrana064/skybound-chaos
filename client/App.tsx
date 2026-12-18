@@ -40,6 +40,7 @@ import { LobbyModal, WorldSelectModal } from './components/WorldAndLobbyModals.t
 import { GameEngine, type HeroAppearance, type HudTelemetry } from './game/Engine.ts';
 import { api } from './net/api.ts';
 import { GameSocketClient, type ConnectionState } from './net/socket.ts';
+import { isFullscreenActive, subscribeFullscreenChange, toggleFullscreen } from './utils/fullscreen.ts';
 
 const FALLBACK_HERO: HeroAppearance = {
   id: 'local',
@@ -98,6 +99,7 @@ export default function App() {
   const [notice, setNotice] = useState<BannerNotice | null>(null);
   const [rewardNotice, setRewardNotice] = useState<BannerNotice | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => isFullscreenActive(document));
 
   const [bootError, setBootError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -154,6 +156,33 @@ export default function App() {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = setTimeout(() => setNotice(null), ms);
   }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const sync = (active: boolean) => {
+      setIsFullscreen(active);
+      engineRef.current?.handleResize();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => engineRef.current?.handleResize());
+    };
+    const unsubscribe = subscribeFullscreenChange(document, sync);
+    sync(isFullscreenActive(document));
+    return () => {
+      cancelAnimationFrame(rafId);
+      unsubscribe();
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    const result = await toggleFullscreen(document.documentElement, document);
+    if (result.ok) {
+      setIsFullscreen(result.active);
+      engineRef.current?.handleResize();
+      return;
+    }
+    setIsFullscreen(isFullscreenActive(document));
+    showNotice('info', result.message, 4500);
+  }, [showNotice]);
 
   const handleRequestHint = useCallback(() => {
     const def = getLevelDef(activeLevelRef.current);
@@ -672,6 +701,8 @@ export default function App() {
           connState={connState}
           rttMs={rttMs}
           bootError={bootError}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={() => void handleToggleFullscreen()}
           onRetryBoot={() => void bootGuest()}
           onReconnectNow={handleReconnectNow}
           onPlaySolo={() => beginSoloPlayImmediate('w1-l1')}
@@ -843,10 +874,12 @@ export default function App() {
           rttMs={rttMs}
           authenticated={Boolean(token)}
           muted={settings.muted}
-          notice={notice}
+          isFullscreen={isFullscreen}
+          notice={screen === 'playing' ? notice : null}
           rewardNotice={rewardNotice}
           chatFeed={chatFeed}
           onToggleMute={() => updateSettings({ muted: !settingsRef.current.muted })}
+          onToggleFullscreen={() => void handleToggleFullscreen()}
           onRequestHint={handleRequestHint}
           onReconnectNow={handleReconnectNow}
           onTogglePause={() => {
@@ -865,16 +898,33 @@ export default function App() {
         />
       )}
 
-      {/* Global reward toast when outside gameplay (e.g. Workshop Locker purchases) */}
-      {rewardNotice && screen !== 'playing' && screen !== 'paused' && (
-        <div className="pointer-events-none fixed inset-x-0 top-5 z-40 flex justify-center px-4">
-          <div
-            role="status"
-            aria-live="polite"
-            className="max-w-md rounded-xl border-2 border-[#f5b83d] bg-[#1c2318]/96 px-4 py-2 text-center text-xs font-extrabold text-[#fde68a] shadow-xl sm:text-sm"
-          >
-            {rewardNotice.text}
-          </div>
+      {/* Global reward & informational toasts when outside active gameplay (e.g. Title, Pause, Workshop Locker) */}
+      {screen !== 'playing' && ((rewardNotice && screen !== 'paused') || notice) && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-50 flex flex-col items-center gap-1.5 px-4">
+          {rewardNotice && screen !== 'paused' && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="max-w-md rounded-xl border-2 border-[#f5b83d] bg-[#1c2318]/96 px-4 py-2 text-center text-xs font-extrabold text-[#fde68a] shadow-xl sm:text-sm"
+            >
+              {rewardNotice.text}
+            </div>
+          )}
+          {notice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`max-w-md rounded-xl border-2 px-4 py-2 text-center text-xs font-bold shadow-xl sm:text-sm ${
+                notice.kind === 'error'
+                  ? 'border-[#e85d4a] bg-[#2a1618] text-[#fecaca]'
+                  : notice.kind === 'hint'
+                    ? 'border-[#38bdf8] bg-[#122233] text-[#e0f2fe]'
+                    : 'border-[#d8a44e]/70 bg-[#161c28]/95 text-[#fbf5e8]'
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
         </div>
       )}
 
@@ -884,6 +934,8 @@ export default function App() {
           levelName={levelEntry?.name ?? 'Pier Entrance'}
           room={room}
           isHost={isHost}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={() => void handleToggleFullscreen()}
           onResume={() => {
             setScreen('playing');
             engineRef.current?.setMode('playing');

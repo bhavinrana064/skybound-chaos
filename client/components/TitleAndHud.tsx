@@ -2,7 +2,9 @@ import { useState } from 'react';
 import {
   HelpCircle,
   MapPin,
+  Maximize2,
   MessageSquare,
+  Minimize2,
   Pause,
   Smile,
   Volume2,
@@ -28,6 +30,7 @@ import {
 } from '../../shared/types.ts';
 import type { HudTelemetry } from '../game/Engine.ts';
 import type { ConnectionState } from '../net/socket.ts';
+import { getFullscreenButtonLabel } from '../utils/fullscreen.ts';
 import { BrandLogo, CoinIcon } from './BrandLogo.tsx';
 
 export type ActiveScreen =
@@ -81,6 +84,8 @@ interface TitleOverlayProps {
   connState: ConnectionState;
   rttMs: number | null;
   bootError: string | null;
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
   onRetryBoot: () => void;
   onReconnectNow: () => void;
   onPlaySolo: () => void;
@@ -93,6 +98,8 @@ export function TitleOverlay({
   connState,
   rttMs,
   bootError,
+  isFullscreen,
+  onToggleFullscreen,
   onRetryBoot,
   onReconnectNow,
   onPlaySolo,
@@ -100,6 +107,7 @@ export function TitleOverlay({
 }: TitleOverlayProps) {
   const latestCampaign = campaigns[0] ?? null;
   const onlineStatus = formatOnlineStatus(connState, rttMs);
+  const fullscreenLabel = getFullscreenButtonLabel(isFullscreen);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between">
@@ -128,6 +136,17 @@ export function TitleOverlay({
             {profile?.isGuest && (
               <span className="text-xs font-medium text-[#d8c49a]">Guest</span>
             )}
+          </button>
+          <button
+            type="button"
+            data-testid="title-fullscreen-btn"
+            onClick={onToggleFullscreen}
+            aria-label={fullscreenLabel}
+            aria-pressed={isFullscreen}
+            className="panel-foundry flex min-h-[40px] items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-[#f4ede0] whitespace-nowrap transition hover:border-[#f0ab3c]"
+          >
+            {isFullscreen ? <Minimize2 className="h-4 w-4 shrink-0" /> : <Maximize2 className="h-4 w-4 shrink-0" />}
+            <span>{fullscreenLabel}</span>
           </button>
           <div className="hidden items-center gap-2 rounded-lg bg-[#161c28]/88 px-3 py-2 text-xs font-semibold tabular-nums sm:flex">
             <span className={toneTextClass(onlineStatus.tone)} aria-label={`Server connection: ${onlineStatus.label}`}>
@@ -263,10 +282,12 @@ interface HudOverlayProps {
   rttMs: number | null;
   authenticated: boolean;
   muted: boolean;
+  isFullscreen: boolean;
   notice: BannerNotice | null;
   rewardNotice: BannerNotice | null;
   chatFeed: ChatFeedItem[];
   onToggleMute: () => void;
+  onToggleFullscreen: () => void;
   onRequestHint: () => void;
   onReconnectNow: () => void;
   onTogglePause: () => void;
@@ -286,10 +307,12 @@ export function HudOverlay({
   rttMs,
   authenticated,
   muted,
+  isFullscreen,
   notice,
   rewardNotice,
   chatFeed,
   onToggleMute,
+  onToggleFullscreen,
   onRequestHint,
   onReconnectNow,
   onTogglePause,
@@ -300,6 +323,7 @@ export function HudOverlay({
 }: HudOverlayProps) {
   const [emotesOpen, setEmotesOpen] = useState(false);
   const [mobileCommsOpen, setMobileCommsOpen] = useState(false);
+  const fullscreenLabel = getFullscreenButtonLabel(isFullscreen);
   const totalCp = hud?.totalCheckpoints ?? 10;
   const activeCp = hud?.checkpointIndex ?? 0;
   const cpLabel = formatCheckpointCounter(activeCp, totalCp);
@@ -417,6 +441,21 @@ export function HudOverlay({
               title="Hint (H)"
             >
               <HelpCircle className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="hud-fullscreen-btn"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onToggleFullscreen();
+              }}
+              className="panel-foundry flex h-10 w-10 items-center justify-center rounded-lg text-[#f4ede0] transition hover:border-[#f0ab3c]"
+              aria-label={fullscreenLabel}
+              aria-pressed={isFullscreen}
+              title={fullscreenLabel}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
             <button
               type="button"

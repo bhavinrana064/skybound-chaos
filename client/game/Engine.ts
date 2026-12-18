@@ -113,6 +113,7 @@ import {
   type SimWorldState,
   type WorldSnapshot,
 } from '../../shared/types.ts';
+import { isFullscreenActive } from '../utils/fullscreen.ts';
 
 export type EngineCameraMode = 'title' | 'showcase' | 'playing' | 'paused';
 
@@ -1380,11 +1381,21 @@ export class GameEngine {
     this.sound.unlock();
     if (isTypingInField()) return;
 
-    if (e.code === 'Escape' || (e.code === 'KeyP' && this.mode === 'playing')) {
+    if (e.code === 'Escape') {
+      if (isFullscreenActive(document)) {
+        // Let the browser perform its standard Escape-exits-fullscreen behavior.
+        return;
+      }
       if (this.mode === 'playing' || this.mode === 'paused') {
         e.preventDefault();
         this.cb.onTogglePause();
       }
+      return;
+    }
+
+    if (e.code === 'KeyP' && this.mode === 'playing') {
+      e.preventDefault();
+      this.cb.onTogglePause();
       return;
     }
 
@@ -1494,21 +1505,35 @@ export class GameEngine {
     this.cb.onContextLost(false);
   };
 
+  private onWindowResize = (): void => {
+    this.handleResize();
+  };
+
+  private onFullscreenChange = (): void => {
+    this.handleResize();
+    requestAnimationFrame(() => {
+      if (!this.disposed) this.handleResize();
+    });
+  };
+
   private bindEvents(): void {
     const dom = this.renderer.domElement;
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
+    window.addEventListener('resize', this.onWindowResize);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', this.onFullscreenChange);
     dom.addEventListener('pointerdown', this.onPointerDown);
     dom.addEventListener('wheel', this.onWheel, { passive: true });
     dom.addEventListener('webglcontextlost', this.onContextLost);
     dom.addEventListener('webglcontextrestored', this.onContextRestored);
   }
 
-  private handleResize(): void {
+  public handleResize(): void {
     const rect = this.container.getBoundingClientRect();
     const w = Math.max(240, Math.round(rect.width || window.innerWidth));
     const h = Math.max(180, Math.round(rect.height || window.innerHeight));
@@ -2557,9 +2582,12 @@ export class GameEngine {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('resize', this.onWindowResize);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
