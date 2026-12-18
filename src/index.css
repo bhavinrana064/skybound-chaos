@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #161c28;
+    color: #f4ede0;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select {
+    font-family: inherit;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid #f5b83d;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.brand-wordmark {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 800;
+  paint-order: stroke fill;
+}
+
+.title-scrim {
+  background: linear-gradient(
+    96deg,
+    rgba(16, 22, 34, 0.88) 0%,
+    rgba(16, 22, 34, 0.68) 32%,
+    rgba(16, 22, 34, 0.14) 58%,
+    rgba(16, 22, 34, 0.0) 100%
+  );
+}
+
+@media (max-width: 639px) {
+  .title-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(16, 22, 34, 0.72) 0%,
+      rgba(16, 22, 34, 0.78) 52%,
+      rgba(16, 22, 34, 0.48) 100%
+    );
+  }
+}
+
+.title-bottom-scrim {
+  background: linear-gradient(0deg, rgba(16, 22, 34, 0.78) 0%, rgba(16, 22, 34, 0) 100%);
+}
+
+.text-shadow-ink {
+  text-shadow: 0 2px 6px rgba(12, 16, 24, 0.9);
+}
+
+.panel-foundry {
+  background-color: rgba(21, 27, 39, 0.95);
+  border: 2px solid rgba(216, 164, 78, 0.58);
+  box-shadow: 0 12px 32px rgba(8, 12, 20, 0.55);
+}
+
+.btn-primary-brass {
+  background-color: #f0ab3c;
+  color: #141a24;
+  border: 2px solid #141a24;
+  border-bottom-width: 4px;
+  box-shadow: 0 4px 0 rgba(12, 16, 24, 0.45);
+}
+
+.btn-primary-brass:hover:not(:disabled) {
+  background-color: #f7be57;
+}
+
+.btn-primary-brass:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-secondary-slate {
+  background-color: rgba(24, 32, 46, 0.94);
+  color: #f6efe2;
+  border: 2px solid rgba(216, 164, 78, 0.62);
+  border-bottom-width: 3px;
+}
+
+.btn-secondary-slate:hover:not(:disabled) {
+  background-color: #243147;
+  border-color: #f0ab3c;
+}
+
+.btn-teal {
+  background-color: #228e83;
+  color: #fbf7ee;
+  border: 2px solid #141a24;
+  border-bottom-width: 4px;
+}
+
+.btn-teal:hover:not(:disabled) {
+  background-color: #2aa69a;
+}
+
+/* Accessibility modes */
+.app-high-contrast .panel-foundry {
+  background-color: #0b0f17;
+  border-color: #ffd166;
+}
+
+.app-high-contrast .btn-secondary-slate {
+  background-color: #0b0f17;
+  border-color: #ffd166;
+  color: #ffffff;
+}
+
+.app-text-large {
+  font-size: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Subtle custom scrollbars for workshop drawers/modals */
+.foundry-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.foundry-scroll::-webkit-scrollbar-track {
+  background: rgba(12, 16, 24, 0.6);
+}
+
+.foundry-scroll::-webkit-scrollbar-thumb {
+  background: rgba(216, 164, 78, 0.55);
+  border-radius: 4px;
+}

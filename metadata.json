@@ -1,0 +1,6 @@
+{
+  "name": "Wobble Squad 3D",
+  "description": "A cooperative 3D physics-puzzle platformer for solo play or up to four friends online, powered by Three.js and a server-authoritative WebSocket simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
